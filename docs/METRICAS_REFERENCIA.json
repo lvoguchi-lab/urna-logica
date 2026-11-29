@@ -1,0 +1,142 @@
+{
+  "seed": 2042,
+  "records": 12,
+  "moved": 4,
+  "sorts": [
+    {
+      "algorithm": "bubble",
+      "comparisons": 38,
+      "moves": 6,
+      "count": 12
+    },
+    {
+      "algorithm": "merge",
+      "comparisons": 22,
+      "moves": 88,
+      "count": 12
+    },
+    {
+      "algorithm": "quick",
+      "comparisons": 54,
+      "moves": 6,
+      "count": 12
+    }
+  ],
+  "custody": 7,
+  "graph": {
+    "nodes": 8,
+    "edges": 12
+  },
+  "solver": [
+    {
+      "mode": "base",
+      "algorithm": "bfs",
+      "path": [
+        "A",
+        "C",
+        "E",
+        "H",
+        "D",
+        "G",
+        "F"
+      ],
+      "cost": 6,
+      "expanded": 99,
+      "duplicates": 136,
+      "frontierMax": 41,
+      "rotations": 61,
+      "treeHeight": 8
+    },
+    {
+      "mode": "base",
+      "algorithm": "dfs",
+      "path": [
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "C",
+        "E",
+        "H",
+        "D",
+        "G",
+        "F"
+      ],
+      "cost": 12,
+      "expanded": 96,
+      "duplicates": 68,
+      "frontierMax": 13,
+      "rotations": 65,
+      "treeHeight": 8
+    },
+    {
+      "mode": "expanded",
+      "algorithm": "bfs",
+      "path": [
+        "A",
+        "C",
+        "E",
+        "H",
+        "D",
+        "G",
+        "F"
+      ],
+      "cost": 6,
+      "expanded": 153,
+      "duplicates": 285,
+      "frontierMax": 62,
+      "rotations": 118,
+      "treeHeight": 9
+    },
+    {
+      "mode": "expanded",
+      "algorithm": "dfs",
+      "path": [
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "B",
+        "A",
+        "C",
+        "E",
+        "H",
+        "D",
+        "G",
+        "F"
+      ],
+      "cost": 12,
+      "expanded": 139,
+      "duplicates": 138,
+      "frontierMax": 13,
+      "rotations": 92,
+      "treeHeight": 9
+    }
+  ],
+  "avl": {
+    "total": 18,
+    "unique": 14,
+    "duplicates": 4,
+    "collisions": 3,
+    "rotations": 4,
+    "height": 5,
+    "balanced": true,
+    "rotationSamples": [
+      {
+        "uid": "R3",
+        "before": "        NULL\n    C|1|1|11|MOVIMENTO\n        NULL\nA|0|0|12|MOVIMENTO\n    NULL",
+        "after": "        NULL\n    E|5|1|10|MOVIMENTO\n        NULL\nC|1|1|11|MOVIMENTO\n        NULL\n    A|0|0|12|MOVIMENTO\n        NULL",
+        "rotations": [
+          {
+            "type": "esquerda",
+            "pivot": "A|0|0|12|MOVIMENTO"
+          }
+        ]
+      }
+    ]
+  }
+}
