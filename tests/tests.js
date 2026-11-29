@@ -1,7 +1,7 @@
 // Testes da disciplina: executam os algoritmos e as regras, sem HTML.
 import {Stack,Queue,LinkedList,AVLTree,printBinaryTree,runSort,compareBy,isSorted,sameIds} from '../src/algoritmos.js';
 import {SEED,TARGET,graph,createLot,makeRun,validateRecordIds} from '../src/dados.js';
-import {CustodyEngine,custodyInitial,custodyTransition,custodyShortest,replayCustody,routeStart,moveRoute,routeKey,routeWon,replayRoute,routeNeighbors,solveRoute,IndexingEngine,indexBatch,avlInspectionReport,makeIndexBatch,indexKey,publicKey,deleteRunAndDependents,validateSelection,auditStage,buildReport} from '../src/regras.js';
+import {CustodyEngine,custodyInitial,custodyTransition,custodyShortest,custodyInspectionTrace,replayCustody,routeStart,moveRoute,routeKey,routeWon,replayRoute,routeNeighbors,solveRoute,IndexingEngine,indexBatch,avlInspectionReport,makeIndexBatch,indexKey,publicKey,deleteRunAndDependents,validateSelection,auditStage,buildReport} from '../src/regras.js';
 function assert(value,message='Condição falsa'){if(!value)throw Error(message)}
 function equal(a,b){assert(JSON.stringify(a)===JSON.stringify(b),`Esperado ${JSON.stringify(b)}; recebido ${JSON.stringify(a)}`)}
 export function runTests(){const tests=[];function test(title,fn){try{fn();tests.push({title,ok:true})}catch(err){tests.push({title,ok:false,error:err.message})}}
@@ -25,6 +25,16 @@ export function runTests(){const tests=[];function test(title,fn){try{fn();tests
  test('Custódia: ações inválidas não alteram estado',()=>{const before=custodyInitial(),bad=custodyTransition(before,'queueList');assert(!bad.ok);equal(before,custodyInitial())});
  test('Custódia: nenhum descarte de E1',()=>{const r=custodyTransition(custodyInitial(),'queueArchive');assert(!r.ok)});
  test('Custódia: sequência mínima BFS tem sete ações',()=>{const x=custodyShortest();equal(x.length,7);assert(x.visited>10)});
+ test('Inspeção docente: resolve cadeia completa com 7 ações e estados intermediários',()=>{
+  const trace=custodyInspectionTrace();assert(trace.ok);assert(trace.replayed);
+  equal(trace.solution.length,7);equal(trace.steps.length,8);
+  equal(trace.steps.slice(1).map(s=>[s.action,s.item]),[
+   ['queueStack','E1'],['queueList','E2'],['queueArchive','E3'],
+   ['queueList','E4'],['queueArchive','E5'],['stackList','E1'],['queueList','E6']
+  ]);
+  equal(trace.final.list,['E2','E4','E1','E6']);equal(trace.final.archive,['E3','E5']);
+  equal(trace.final.queue,[]);equal(trace.final.stack,[]);
+ });
  test('Custódia: execução e desfazer com pilha própria',()=>{const eng=new CustodyEngine();eng.move('queueStack');eng.undo();equal(eng.state,custodyInitial());equal(eng.actions,2)});
  test('Custódia: reexecutar histórico até vitória',()=>{const e=new CustodyEngine();for(const act of custodyShortest().path)assert(e.move(act).ok);assert(e.done);assert(replayCustody(e.history).ok);equal(e.state.list,TARGET)});
  test('Mapa: oito vértices, 12 conexões e bifurcações',()=>{const g=graph();equal(Object.keys(g.adj).length,8);equal(g.edges.length,12);assert(g.adj.A.length>=2)});
@@ -37,6 +47,26 @@ export function runTests(){const tests=[];function test(title,fn){try{fn();tests
  test('Mapa: rota incompleta não conclui',()=>{const r=replayRoute(['A','B','H','F']);assert(!r.ok)});
  test('Busca BFS: caminho mínimo em 2 cenários',()=>{for(const scenario of ['base','expanded']){const r=solveRoute('bfs',scenario);assert(r.found);equal(r.cost,6);assert(r.treeHeight>=1);assert(r.seen>=r.expanded)}});
  test('Busca DFS recursiva: solução e exploração',()=>{for(const scenario of ['base','expanded']){const r=solveRoute('dfs',scenario);assert(r.found);assert(replayRoute(r.path,graph(scenario)).ok);assert(r.expanded>=1);assert(r.frontierMax>=1)}});
+ test('DFS: poda por dominância evita ciclos improdutivos A-B-A-B',()=>{
+  const baseline=solveRoute('dfs','base',12,false),pruned=solveRoute('dfs','base');
+  assert(baseline.found && pruned.found);
+  assert(replayRoute(pruned.path,graph('base')).ok);
+  assert(pruned.dominated>0,'Poda não ocorreu');
+  assert(pruned.expanded<baseline.expanded,'Poda não reduziu a exploração');
+  assert(pruned.order.slice(0,4).join('')!=='ABAB','Voltas improdutivas persistiram');
+ });
+ test('DFS: poda mantém pistas/portas diferentes e não altera BFS',()=>{
+  for(const mode of ['base','expanded']){
+    const bfs=solveRoute('bfs',mode),dfs=solveRoute('dfs',mode);
+    assert(bfs.found&&dfs.found);assert(replayRoute(dfs.path,graph(mode)).ok);
+    equal(bfs.cost,6);equal(bfs.dominated,0);assert(dfs.dominated>0);
+    const states=dfs.expandedStates.filter(x=>x.pos==='A');
+    assert(new Set(states.map(x=>x.flags)).size>=2,'Voltas com novas pistas não preservadas');
+  }
+ });
+ test('DFS: sem recurso suficiente, a poda não cria solução inexistente',()=>{
+  for(const energy of [0,1,2,3,4,5])assert(!solveRoute('dfs','base',energy).found);
+ });
  test('Busca: caso sem energia não encontra rota',()=>{assert(!solveRoute('bfs','base',2).found)});
  test('AVL: estados realmente repetidos versus coincidência de resumo',()=>{const sr=solveRoute('bfs');let state=routeStart(),states=[state];for(const to of sr.path.slice(1)){state=moveRoute(state,to).state;states.push(state)}const batch=makeIndexBatch({states},sr);const r=indexBatch(batch);assert(r.balanced);assert(r.duplicate>=1);assert(r.collisions>=1);let read=batch.find(x=>x.eventId==='AUD-G-READ'),other=batch.find(x=>x.eventId==='AUD-G-REORDER');equal(publicKey(read),publicKey(other));assert(indexKey(read)!==indexKey(other))});
  test('F4: relatório diferencia buscas, inserções, duplicidade e rotações',()=>{const sr=solveRoute('bfs');let state=routeStart(),states=[state];for(const to of sr.path.slice(1)){state=moveRoute(state,to).state;states.push(state)}const batch=makeIndexBatch({states},sr),r=indexBatch(batch);assert(r.actions.some(a=>a.found));assert(r.actions.some(a=>!a.found));assert(r.actions.some(a=>a.rotations.length));const report=avlInspectionReport(r.actions,r.tree);assert(report.includes('CHAVE ENCONTRADA'));assert(report.includes('CHAVE NÃO ENCONTRADA'));assert(report.includes('ANTES:'));assert(report.includes('ÁRVORE FINAL'));assert(report.includes('NULL'))});

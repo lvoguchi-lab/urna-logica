@@ -43,6 +43,7 @@
       "cost": 6,
       "expanded": 99,
       "duplicates": 136,
+      "dominated": 0,
       "frontierMax": 41,
       "rotations": 61,
       "treeHeight": 8
@@ -53,24 +54,25 @@
       "path": [
         "A",
         "B",
-        "A",
-        "B",
-        "A",
+        "D",
         "B",
         "A",
         "C",
-        "E",
-        "H",
+        "A",
+        "B",
         "D",
+        "H",
+        "E",
         "G",
         "F"
       ],
       "cost": 12,
-      "expanded": 96,
-      "duplicates": 68,
+      "expanded": 18,
+      "duplicates": 0,
+      "dominated": 8,
       "frontierMax": 13,
-      "rotations": 65,
-      "treeHeight": 8
+      "rotations": 10,
+      "treeHeight": 5
     },
     {
       "mode": "expanded",
@@ -87,6 +89,7 @@
       "cost": 6,
       "expanded": 153,
       "duplicates": 285,
+      "dominated": 0,
       "frontierMax": 62,
       "rotations": 118,
       "treeHeight": 9
@@ -97,24 +100,25 @@
       "path": [
         "A",
         "B",
-        "A",
-        "B",
-        "A",
+        "D",
         "B",
         "A",
         "C",
-        "E",
-        "H",
+        "A",
+        "B",
         "D",
+        "H",
+        "E",
         "G",
         "F"
       ],
       "cost": 12,
-      "expanded": 139,
-      "duplicates": 138,
+      "expanded": 18,
+      "duplicates": 0,
+      "dominated": 8,
       "frontierMax": 13,
-      "rotations": 92,
-      "treeHeight": 9
+      "rotations": 10,
+      "treeHeight": 5
     }
   ],
   "avl": {

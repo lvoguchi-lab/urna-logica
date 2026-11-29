@@ -50,6 +50,29 @@ export function custodyShortest(){// BFS no mesmo motor de regras do modo manual
  }
  return null;
 }
+/**
+ * Demonstração docente da Fase 2: usa a BFS para encontrar uma solução
+ * e o MESMO CustodyEngine do modo manual para executar cada movimento.
+ * Não modifica execuções salvas nem altera o estado da partida.
+ * O rastro registra as quatro estruturas depois de cada operação.
+ */
+export function custodyInspectionTrace(){
+ const solution=custodyShortest();
+ if(!solution)return {ok:false,error:'A busca não encontrou uma solução para o desafio de custódia.'};
+ const engine=new CustodyEngine();
+ const steps=[{number:0,action:null,item:null,state:engine.state}];
+ for(const [index,action] of solution.path.entries()){
+  const movement=engine.move(action);
+  if(!movement.ok)return {ok:false,error:`Ação ${index+1} inválida: ${movement.error}`};
+  const title=ACTIONS.find(([name])=>name===action)?.[1]||action;
+  steps.push({number:index+1,action,title,item:movement.item,state:engine.state});
+ }
+ const checked=replayCustody(engine.history);
+ const ok=engine.done&&checked.ok&&engine.actions===solution.length;
+ return {ok,error:ok?null:'A sequência não concluiu ou não foi reproduzida corretamente.',
+  steps,solution,final:engine.state,replayed:checked.ok,history:engine.history};
+}
+
 /** Reproduz um histórico salvo em vez de confiar em um contador declarado. */
 export function replayCustody(history){let state=custodyInitial(),undo=new Stack(),count=0;for(const step of history){if(step.action==='undo'){const last=undo.pop();if(!last)return {ok:false,error:'Desfazer sem histórico'};state=last;count++;continue}const res=custodyTransition(state,step.action);if(!res.ok||res.item!==step.item)return {ok:false,error:`Movimento inválido: ${step.action}`};undo.push(state);state=res.state;count++;}return {ok:custodyWon(state),state,count,error:custodyWon(state)?null:'Trilha incompleta'};}
 
@@ -89,13 +112,20 @@ export function replayRoute(path,g=graph(),energy=12){if(!Array.isArray(path)||p
  * Adapta BFS/DFS genéricas ao grafo e às regras de Verídia.
  * Modo manual e solver usam a mesma função moveRoute() para transições.
  */
-export function solveRoute(algorithm='bfs', mode='base', energy=12){
+export function solveRoute(algorithm='bfs', mode='base', energy=12, pruneDominated=true){
   const g=graph(mode);
   return exploreStates({
     algorithm,mode,start:routeStart(energy),
     neighbors:state=>routeNeighbors(state,g),
     isGoal:routeWon,key:routeKey,
-    exhausted:state=>state.energy<=0
+    exhausted:state=>state.energy<=0,
+    // Poda por dominância SOMENTE na DFS. Posição, pistas e portas precisam
+    // coincidir; estado com energia maior oferece as mesmas possibilidades.
+    // Mantemos energia na chave integral para a AVL (identidade exata).
+    dominanceKey:algorithm==='dfs'&&pruneDominated?
+      state=>[state.pos,state.flags,state.doors].join('|'):undefined,
+    dominanceResource:algorithm==='dfs'&&pruneDominated?
+      state=>state.energy:undefined
   });
 }
 

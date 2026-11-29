@@ -1,0 +1,9 @@
+Documentos complementares do EP Urna Lógica v1.3
+- RELATORIO_TECNICO.pdf: conceitos, escolhas, testes e resultados.
+- MATRIZ_INSPECAO.xlsx: código, algoritmos e referência às aulas 06-09.
+- DECLARACAO_IA.pdf: cinco exemplos do uso do ChatGPT.
+- METRICAS_REFERENCIA.json: resultados reproduzíveis gerados por tests/metrics.mjs.
+
+No jogo, abra "Comece aqui · inspeção docente" para testar os módulos em HTML.
+
+Na inspeção de grafo e no modo Resolver, a DFS utiliza poda por dominância para evitar revisitar configurações com as mesmas pistas e menos energia. Os relatórios apresentam os estados dominados.

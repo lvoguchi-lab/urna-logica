@@ -470,12 +470,19 @@ export function isSorted(items, compare) {
  * BFS: usa fila (menor número de transições, quando o custo é unitário).
  * DFS: usa recursão e pilha explícita para medir a profundidade.
  * Visitados: AVL implementada na seção 4.
+ * Poda por dominância na DFS (opcional): se dois estados estão na mesma
+ * posição e têm as mesmas pistas/portas, o estado com mais energia domina
+ * o de menor energia. Assim, voltar A → B → A sem coletar nova pista não
+ * gera exploração redundante, embora as chaves integrais ainda sejam distintas.
+ * A poda somente é válida quando o recurso não aumenta espontaneamente,
+ * cada transição tem custo não negativo e o futuro depende apenas do estado.
  */
 export function exploreStates({algorithm = 'bfs', mode = 'base', start,
-  neighbors, isGoal, key, exhausted}) {
+  neighbors, isGoal, key, exhausted, dominanceKey, dominanceResource}) {
   const visited = new AVLTree();
   const order = [], edges = [], expandedStates = [];
-  let expanded = 0, duplicates = 0, frontierMax = 1, winner = null;
+  let expanded = 0, duplicates = 0, dominated = 0, frontierMax = 1, winner = null;
+  const bestResource = new Map(); // índice de dominância, independente da AVL
 
   const mark = (state, parent) => {
     const stateKey = key(state);
@@ -504,7 +511,22 @@ export function exploreStates({algorithm = 'bfs', mode = 'base', start,
   } else if (algorithm === 'dfs') {
     const stack = new Stack();
     const dfs = (state, parent) => {
-      if (!mark(state, parent)) return false; // repetição: caso-base 1
+      // Duplicatas exatas são detectadas na AVL pela chave integral.
+      if (visited.has(key(state))) { duplicates++; return false; }
+      // Estados dominados podem ter chaves diferentes (ex.: energia menor).
+      // Essa otimização não é usada na BFS, que preserva a ordem por camadas.
+      if (dominanceKey && dominanceResource) {
+        const signature = dominanceKey(state);
+        const resource = dominanceResource(state);
+        const previous = bestResource.get(signature);
+        if (previous !== undefined && previous >= resource) {
+          dominated++;
+          return false;
+        }
+        bestResource.set(signature, resource);
+      }
+      if (!mark(state, parent)) return false; // caso-base de repetição
+
       stack.push(state);
       frontierMax = Math.max(frontierMax, stack.size);
       expanded++;
@@ -535,7 +557,7 @@ export function exploreStates({algorithm = 'bfs', mode = 'base', start,
     algorithm, mode, found: !!winner,
     path: winner?.path ?? [],
     cost: winner ? winner.path.length - 1 : null,
-    expanded, seen: visited.size, duplicates, frontierMax,
+    expanded, seen: visited.size, duplicates, dominated, frontierMax,
     treeHeight: visited.heightTotal, rotations: visited.rotations,
     order, tree: edges, expandedStates, durationMs: now() - started
   };

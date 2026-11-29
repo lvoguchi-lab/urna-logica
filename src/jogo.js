@@ -6,7 +6,7 @@
  */
 import {createLot,validateRecordIds,LOT,SEED,readHistory,saveHistory,makeRun} from './dados.js';
 import {Stack,Queue,LinkedList,AVLTree,printBinaryTree,runSort,compareBy,sameIds,isSorted} from './algoritmos.js';
-import {CustodyEngine,custodyShortest,routeStart,moveRoute,routeWon,solveRoute,IndexingEngine,makeIndexBatch,indexBatch,avlInspectionReport,phaseRuns,isUnlocked,bestRun,deleteRunAndDependents,validateSelection,auditStage,buildReport} from './regras.js';
+import {CustodyEngine,custodyShortest,custodyInspectionTrace,routeStart,moveRoute,routeWon,solveRoute,IndexingEngine,makeIndexBatch,indexBatch,avlInspectionReport,phaseRuns,isUnlocked,bestRun,deleteRunAndDependents,validateSelection,auditStage,buildReport} from './regras.js';
 import {msg,messages} from './mensagens.js';
 import {shell} from './interface.js';
 
@@ -169,13 +169,54 @@ class UrnaApp{
       return `${a}: ordenado=${isSorted(r.items,compareBy('full'))}; íntegro=${sameIds(lot.received,r.items)}; comparações=${r.comparisons}; movimentos=${r.moves}`;
     })].join('\n');
   } else if(kind==='structures'){
-   const q=new Queue(['E1','E2']),stack=new Stack(['E1','E2']),list=new LinkedList(['E1','E2']);
-   output=`Fila: dequeue -> ${q.dequeue()}, restante: ${q.toArray().join(', ')}\nPilha: pop -> ${stack.pop()}, restante: ${stack.toArray().join(', ')}\nLista: busca E2 -> posição ${list.find('E2')}; remove início -> ${list.removeStart()}; restante: ${list.toArray().join(', ')}`;
+   // A inspeção docente deve RESOLVER o mesmo enigma da Fase 2,
+   // e não apenas testar operações isoladas com duas evidências.
+   const trace=custodyInspectionTrace();
+   if(!trace.ok)throw Error(trace.error);
+   const fmt=items=>items.length?items.join(' → '):'(vazia)';
+   const structureLines=state=>[
+    `   Fila (FIFO; saída à esquerda): ${fmt(state.queue)}`,
+    `   Pilha (LIFO; topo à direita): ${fmt(state.stack)}`,
+    `   Lista ligada (custódia): ${fmt(state.list)}`,
+    `   Arquivo: ${fmt(state.archive)}`
+   ];
+   output=[
+    'FASE 2 — SOLUÇÃO DO ENIGMA DE CUSTÓDIA',
+    'Entrada: E1 → E2 → E3 → E4 → E5 → E6',
+    'Objetivo: E2 → E4 → E1 → E6 | arquivar E3 e E5',
+    `BFS: ${trace.solution.length} movimentações mínimas; ${trace.solution.visited} estados distintos identificados.`,
+    '',
+    'ESTADO INICIAL',
+    ...structureLines(trace.steps[0].state),
+    ...trace.steps.slice(1).flatMap(step=>[
+     '',
+     `PASSO ${step.number} — ${step.title}: ${step.item}`,
+     ...structureLines(step.state)
+    ]),
+    '',
+    'VERIFICAÇÃO FINAL',
+    `   Cadeia: ${fmt(trace.final.list)}`,
+    `   Arquivadas: ${fmt(trace.final.archive)}`,
+    `   Fila vazia: ${trace.final.queue.length===0?'SIM':'NÃO'} | Pilha vazia: ${trace.final.stack.length===0?'SIM':'NÃO'}`,
+    `   Histórico reexecutado pelas regras: ${trace.replayed?'VÁLIDO':'INVÁLIDO'}`,
+    `   DESAFIO CONCLUÍDO: ${trace.ok?'SIM':'NÃO'}`,
+    '',
+    'Estruturas próprias: Queue (dequeue), Stack (push/pop) e LinkedList (insertEnd).',
+    'Busca/remoção na lista, desfazer e casos-limite também são verificados nos testes automatizados.',
+    'Esta demonstração não modifica o progresso nem os resultados salvos.'
+   ].join('\n');
   } else if(kind==='graph'){
-   output=['base','expanded'].flatMap(mode=>['bfs','dfs'].map(alg=>{
-    const r=solveRoute(alg,mode);
-    return `${mode} ${alg.toUpperCase()}: ${r.found?'encontrado':'sem solução'}; caminho ${r.path.join(' -> ')}; custo ${r.cost}; estados ${r.expanded}; descartes ${r.duplicates}`;
-   })).join('\n');
+   output=['base','expanded'].flatMap(mode=>{
+    const bfs=solveRoute('bfs',mode);
+    const dfs=solveRoute('dfs',mode);
+    const withoutPruning=solveRoute('dfs',mode,12,false);
+    return [
+      `${mode} BFS: caminho ${bfs.path.join(' -> ')}; custo ${bfs.cost}; expandidos ${bfs.expanded}; duplicatas ${bfs.duplicates}`,
+      `${mode} DFS COM PODA: caminho ${dfs.path.join(' -> ')}; custo ${dfs.cost}; expandidos ${dfs.expanded}; duplicatas ${dfs.duplicates}; estados dominados ${dfs.dominated}`,
+      `${mode} DFS SEM PODA: expandidos ${withoutPruning.expanded}; custo ${withoutPruning.cost}`,
+      'Regra de dominância: mesma posição, pistas e portas; energia menor/igual. Pistas novas preservam o estado.'
+    ];
+   }).join('\n');
   } else if(kind==='avl'){
    const lines=[];
    for(const [type,values] of [['Direita',[30,20,10]],['Esquerda',[10,20,30]],['Esquerda-direita',[30,10,20]],['Direita-esquerda',[10,30,20]]]){

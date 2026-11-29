@@ -7,7 +7,7 @@ await import('../src/jogo.js');
 function click(action,more={}){let dataset={action,...more},b={dataset,disabled:false};handlers.click({target:{closest:selector=>b}})}
 function nav(target){click('nav',{target})}
 function assertText(text){if(!el.innerHTML.includes(text))throw Error('Texto de interface ausente: '+text)}
-nav('inspection');assertText('Guia de inspeção docente');for(const mod of ['sort','structures','graph','avl','integration'])click('inspect-run',{module:mod});assertText('Parecer simulado: Final B');console.log('PASS: área de inspeção docente independente');nav('menu');nav('phase1');click('f1-run');assertText('Anomalia temporal');
+nav('inspection');assertText('Guia de inspeção docente');for(const mod of ['sort','structures','graph','avl','integration'])click('inspect-run',{module:mod});assertText('Parecer simulado: Final B');assertText('FASE 2 — SOLUÇÃO DO ENIGMA DE CUSTÓDIA');assertText('PASSO 7');assertText('DESAFIO CONCLUÍDO: SIM');assertText('E2 → E4 → E1 → E6');console.log('PASS: inspeção docente resolve a custódia e não apenas operações isoladas');nav('menu');nav('phase1');click('f1-run');assertText('Anomalia temporal');
 nav('phase2');for(const move of ['queueStack','queueList','queueArchive','queueList','queueArchive','stackList','queueList'])click('f2-move',{move});assertText('Cadeia reconstruída');
 nav('phase3');for(const to of ['C','E','H','D','G','F'])click('f3-move',{to});assertText('Rota válida reconstruída');
 nav('phase4');click('f4-choose',{mode:'auto'});click('f4-auto');assertText('Relatório detalhado: buscas');assertText('Metadados originais não examinados');
